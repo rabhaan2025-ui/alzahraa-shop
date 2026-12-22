@@ -110,8 +110,9 @@ window.AZSizer = function (api) {
     if (!canMove || !card) { render(); top(); return; }
     busy = true;
     var from = card.getBoundingClientRect(), r0 = card.style.borderRadius;
-    all('.rs-text, .rs-dock, .rs-card span, .rs-card i').forEach(function (el) {
-      el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' });
+    var head = Array.prototype.slice.call(document.querySelectorAll('.size-page-head > *'));
+    var gone = head.concat(all('.rs-tabs, .rs-text, .rs-dock, .rs-card span, .rs-card i')).map(function (el) {
+      return el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, easing: 'ease', fill: 'forwards' });
     });
     setTimeout(function () {
       var m = document.createElement('div');
@@ -125,15 +126,21 @@ window.AZSizer = function (api) {
         { left: px(to.left), top: px(to.top), width: px(to.width), height: px(to.height), borderRadius: px(to.width / 2), backgroundColor: 'rgba(201,160,58,0)', boxShadow: '0 0 44px 2px rgba(233,196,106,.45)' }
       ], { duration: 950, easing: 'cubic-bezier(.65, 0, .2, 1)', fill: 'forwards' });
       box.querySelector('.f').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 900, fill: 'backwards' });
+      /* the ring moves alone; when it has settled, everything else appears from top to bottom */
+      var START = 1050, STEP = 95;
+      var above = head.concat(all('.rs-tabs, .rs-text > *')), below = all('.rs-ctl, #rsOut > *, .rs-dock > .linkish');
+      var ringAt = START + above.length * STEP, belowAt = ringAt + 260;
+      rise(above, START, STEP);
       all('.g').forEach(function (g, i) {
-        g.animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, transform: 'none' }], { duration: 900, delay: 820 + i * 60, easing: EASE, fill: 'backwards' });
+        g.animate([{ opacity: 0, transform: 'scale(.72)' }, { opacity: 1, transform: 'none' }], { duration: 800, delay: ringAt + i * 45, easing: EASE, fill: 'backwards' });
       });
-      box.querySelector('.rs-rings text').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 1050, fill: 'backwards' });
-      rise(all('.rs-text, .rs-dock'), 850, 140);
+      box.querySelector('.rs-rings text').animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: ringAt + 120, fill: 'backwards' });
+      rise(below, belowAt, STEP);
+      gone.forEach(function (x) { x.cancel(); });
+      setTimeout(function () { busy = false; }, belowAt + below.length * STEP);
       var done = function () {
         var out = m.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 600, easing: 'ease', fill: 'forwards' });
         out.onfinish = function () { m.remove(); };
-        busy = false;
       };
       morph.onfinish = done;
     }, 260);
