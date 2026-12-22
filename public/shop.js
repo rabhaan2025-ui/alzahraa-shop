@@ -20,7 +20,7 @@
       rsUS: 'US', rsEU: 'Europe EU', rsUK: 'Britain UK', rsJP: 'Japan JP', rsD: 'Diameter (mm)', rsC: 'Circumference (mm)',
       rsNote: 'This is an estimate, and it can change with the width of the ring. If you are between two sizes, choose the larger one, and make sure the ring can pass your knuckle.',
       rsNeedCard: 'Match the card in step 1 first. Until then these numbers are not correct.', rsToCard: 'Go to step 1',
-      rsUse: 'Use this size', rsBrowse: 'Save my size and see the rings', rsSaved: 'Saved: US {s}', rsCopy: 'Copy size', rsShare: 'Share', rsCopied: 'Size copied', rsMine: 'My ring size',
+      rsUse: 'Use this size', rsBrowse: 'Save my size and see the rings', rsSaved: 'Saved: US {s}', rsCopy: 'Copy size', rsToShop: 'Send to the shop on WhatsApp', rsImage: 'Send as a picture', rsSaveImage: 'Save as a picture', rsCopied: 'Size copied', rsMine: 'My ring size',
       rsSmaller: 'Smaller', rsLarger: 'Larger',
       skip: 'Skip to the collection', viewCart: 'View cart', cart: 'Cart', close: 'Close', all: 'All',
       eyebrow: 'Zahra Gallery · Karbala',
@@ -80,7 +80,7 @@
       rsUS: 'أمريكا US', rsEU: 'أوروبا EU', rsUK: 'بريطانيا UK', rsJP: 'اليابان JP', rsD: 'القطر (مم)', rsC: 'المحيط (مم)',
       rsNote: 'القياس تقريبي، وقد يختلف حسب عرض الخاتم. إذا كنت بين مقاسين فاختر الأكبر، وتأكد أن الخاتم يمر من مفصل الإصبع.',
       rsNeedCard: 'طابق البطاقة في الخطوة ١ أولاً، فالأرقام غير دقيقة قبلها.', rsToCard: 'اذهب إلى الخطوة ١',
-      rsUse: 'استخدم هذا المقاس', rsBrowse: 'احفظ مقاسي وتصفح الخواتم', rsSaved: 'حُفظ مقاسك: {s} أمريكي', rsCopy: 'نسخ المقاس', rsShare: 'مشاركة', rsCopied: 'تم نسخ المقاس', rsMine: 'مقاس خاتمي',
+      rsUse: 'استخدم هذا المقاس', rsBrowse: 'احفظ مقاسي وتصفح الخواتم', rsSaved: 'حُفظ مقاسك: {s} أمريكي', rsCopy: 'نسخ المقاس', rsToShop: 'أرسل المقاس للمعرض على واتساب', rsImage: 'أرسل كصورة', rsSaveImage: 'احفظ كصورة', rsCopied: 'تم نسخ المقاس', rsMine: 'مقاس خاتمي',
       rsSmaller: 'أصغر', rsLarger: 'أكبر',
       skip: 'انتقل إلى المجموعة', viewCart: 'عرض السلة', cart: 'السلة', close: 'إغلاق', all: 'الكل',
       eyebrow: 'معرض الزهراء · كربلاء',
@@ -158,6 +158,8 @@
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return map[c]; });
   }
   function currencies() { return (shop.settings && shop.settings.currencies && shop.settings.currencies.length) ? shop.settings.currencies : [{ code: shop.settings.currency || 'USD', rate: 1, round: 0 }]; }
+  /* wa.me needs the country code: a local Iraqi number 07xx becomes 9647xx */
+  function waNumber() { return String(shop.settings.whatsapp || '').replace(/\D/g, '').replace(/^00/, '').replace(/^0?7(\d{9})(?!\d)/, '9647$1'); }
   function curInfo() {
     var list = currencies();
     for (var i = 0; i < list.length; i++) if (list[i].code === curCode) return list[i];
@@ -550,7 +552,7 @@
     gid('brand').textContent = name; gid('footMark').textContent = name;
     gid('footBrand').textContent = '© ' + name; document.title = name;
     var wa = gid('wa');
-    if (s.whatsapp) { wa.hidden = false; wa.href = 'https://wa.me/' + encodeURIComponent(s.whatsapp); wa.textContent = t('whatsapp'); } else { wa.hidden = true; }
+    if (s.whatsapp) { wa.hidden = false; wa.href = 'https://wa.me/' + waNumber(); wa.textContent = t('whatsapp'); } else { wa.hidden = true; }
     var ig = s.instagram ? 'https://www.instagram.com/' + encodeURIComponent(s.instagram) + '/' : '';
     gid('footIg').hidden = !ig; if (ig) gid('footIg').href = ig;
     gid('aboutText').textContent = (lang === 'ar' ? s.about_ar : s.about_en) || '';
@@ -582,8 +584,8 @@
     }
     if (s.whatsapp) {
       cards.push('<div class="c-card rv">' + icon('<path d="M4 20l1.3-4A8 8 0 1 1 8.5 19Z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1-1.5-2-1-1 1a4 4 0 0 1-2-2l1-1-1-2Z"/>') +
-        '<h3>' + esc(t('waT')) + '</h3><p dir="ltr" class="ltr">+' + esc(s.whatsapp) + '</p>' +
-        '<a class="c-link" href="https://wa.me/' + encodeURIComponent(s.whatsapp) + '" target="_blank" rel="noopener">' + esc(t('waCta')) + '</a></div>');
+        '<h3>' + esc(t('waT')) + '</h3><p dir="ltr" class="ltr">+' + waNumber() + '</p>' +
+        '<a class="c-link" href="https://wa.me/' + waNumber() + '" target="_blank" rel="noopener">' + esc(t('waCta')) + '</a></div>');
     }
     if (ig) {
       cards.push('<div class="c-card rv">' + icon('<rect x="4" y="4" width="16" height="16" rx="5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/>') +
@@ -655,7 +657,7 @@
   var params = new URLSearchParams(location.search);
   var fromId = Number(params.get('p')) || 0;
   var sizer = window.AZSizer({
-    t: t, esc: esc, toast: toast, reduced: reduced, only: document.body.classList.contains('only-size'), fromProduct: onSizePage && fromId > 0,
+    t: t, esc: esc, toast: toast, whatsapp: waNumber, reduced: reduced, only: document.body.classList.contains('only-size'), fromProduct: onSizePage && fromId > 0,
     onSize: function (s) {
       try { localStorage.setItem('az_size', JSON.stringify(s)); } catch (e) { /* storage blocked */ }
       location.href = fromId ? '/?p=' + fromId : '/?cat=rings';

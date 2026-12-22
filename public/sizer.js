@@ -95,6 +95,7 @@ window.AZSizer = function (api) {
     fill('rsPpm'); fill('rsDia');
     var html = result();
     if (html !== shown) { el('rsOut').innerHTML = html; shown = html; }
+    prepare();
   }
   function rings() {
     var S = 26 * st.ppm, c = S / 2, lines = '', marks = '';
@@ -118,19 +119,87 @@ window.AZSizer = function (api) {
       cell(t('rsD'), r.dia) + cell(t('rsC'), r.circ) + '</dl>' +
       (ok
         ? '<p class="rs-help rs-note">' + esc(t('rsNote')) + '</p>' +
-          (r.us == null || api.only ? '' : '<button type="button" class="btn block" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>') +
-          '<div class="rs-two"><button type="button" class="btn' + (api.only ? '' : ' ghost') + '" data-act="copy">' + esc(t('rsCopy')) + '</button>' +
-          (navigator.share ? '<button type="button" class="btn ghost" data-act="share">' + esc(t('rsShare')) + '</button>' : '') + '</div>'
+          actions(r)
         : '<p class="rs-warn">' + esc(t('rsNeedCard')) + '</p><button type="button" class="btn block" data-act="tocard">' + esc(t('rsToCard')) + '</button>');
+  }
+
+  function actions(r) {
+    var list = [], wa = api.whatsapp();
+    if (r.us != null && !api.only) list.push('<button type="button" class="BTN" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>');
+    if (wa) list.push('<a class="BTN" target="_blank" rel="noopener" href="https://wa.me/' + wa + '?text=' + encodeURIComponent(sizeText()) + '">' + esc(t('rsToShop')) + '</a>');
+    list.push('<button type="button" class="BTN" data-act="image">' + esc(t(canShareImage() ? 'rsImage' : 'rsSaveImage')) + '</button>');
+    list.push('<button type="button" class="BTN" data-act="copy">' + esc(t('rsCopy')) + '</button>');
+    return '<div class="rs-acts">' + list.map(function (h, i) { return h.replace('BTN', i ? 'btn ghost' : 'btn'); }).join('') + '</div>';
   }
 
   function keep() {
     st.cal = true;
     try { localStorage.setItem('az_ppm', JSON.stringify({ ppm: st.ppm, dpr: window.devicePixelRatio })); } catch (e) { /* storage blocked */ }
   }
-  function shareText() {
-    var r = current();
-    return t('rsMine') + ': US ' + (r.us == null ? '\u2014' : r.us) + ' \u00B7 EU ' + r.eu + ' \u00B7 UK ' + r.uk + ' \u00B7 JP ' + r.jp + ' \u00B7 \u2300 ' + r.dia + ' mm';
+  /* one size per line, no link */
+  function rows(r) {
+    return [['rsUS', r.us == null ? '\u2014' : r.us], ['rsEU', r.eu], ['rsUK', r.uk], ['rsJP', r.jp], ['rsD', r.dia], ['rsC', r.circ]];
+  }
+  function sizeText() {
+    return [t('rsMine')].concat(rows(current()).map(function (x) { return t(x[0]) + ': ' + x[1]; })).join('\n');
+  }
+
+  /* ----- the result as a picture ----- */
+  var picture = null, pictureKey = '', pictureTimer = 0;
+  var logo = new Image(); logo.src = '/logo-lg.webp';
+  function canShareImage() {
+    try { return !!(navigator.canShare && navigator.share && navigator.canShare({ files: [new File([''], 'a.png', { type: 'image/png' })] })); } catch (e) { return false; }
+  }
+  function key() { return document.documentElement.lang + JSON.stringify(current()); }
+  function draw() {
+    var k = key(), r = current(), ar = document.documentElement.lang === 'ar';
+    var display = ar ? '"Amiri", "Cormorant Garamond", serif' : '"Cormorant Garamond", serif', body = '"Hanken Grotesk", "Noto Sans Arabic", sans-serif', digits = '"Hanken Grotesk", sans-serif';
+    var fonts = document.fonts ? Promise.all([document.fonts.load('400 80px "Amiri"', '\u0645'), document.fonts.load('300 80px "Cormorant Garamond"', 'A'), document.fonts.load('300 80px "Hanken Grotesk"', '7'), document.fonts.load('400 36px "Hanken Grotesk"', 'U'), document.fonts.load('400 36px "Noto Sans Arabic"', '\u0645')]).catch(function () { /* fallback fonts */ }) : Promise.resolve();
+    var img = logo.complete ? Promise.resolve() : new Promise(function (ok) { logo.onload = logo.onerror = ok; });
+    return Promise.all([fonts, img]).then(function () {
+      var W = 1080, H = 1500, c = document.createElement('canvas'); c.width = W; c.height = H;
+      var x = c.getContext('2d'), g;
+      x.fillStyle = '#070707'; x.fillRect(0, 0, W, H);
+      g = x.createRadialGradient(W / 2, 120, 60, W / 2, 120, 900); g.addColorStop(0, '#2A210F'); g.addColorStop(1, 'rgba(7,7,7,0)'); x.fillStyle = g; x.fillRect(0, 0, W, H);
+      var gold = x.createLinearGradient(200, 0, W - 200, 0); gold.addColorStop(0, '#C9A03A'); gold.addColorStop(.5, '#F3D88F'); gold.addColorStop(1, '#C9A03A');
+      var box2 = function (l, tp, w, h, rad) { x.beginPath(); x.moveTo(l + rad, tp); x.arcTo(l + w, tp, l + w, tp + h, rad); x.arcTo(l + w, tp + h, l, tp + h, rad); x.arcTo(l, tp + h, l, tp, rad); x.arcTo(l, tp, l + w, tp, rad); x.closePath(); };
+      x.strokeStyle = 'rgba(201,160,58,.55)'; x.lineWidth = 2; box2(36, 36, W - 72, H - 72, 34); x.stroke();
+      if (logo.naturalWidth) { x.save(); x.beginPath(); x.arc(W / 2, 190, 100, 0, 7); x.clip(); x.drawImage(logo, W / 2 - 100, 90, 200, 200); x.restore(); x.beginPath(); x.arc(W / 2, 190, 101, 0, 7); x.stroke(); }
+      x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+      var put = function (s, cx, y, font, color, rtl) { x.font = font; x.fillStyle = color; x.direction = rtl ? 'rtl' : 'ltr'; x.fillText(String(s), cx, y); };
+      put(t('rsTitle'), W / 2, 400, (ar ? '400 78px ' : '300 84px ') + display, '#F3EEE3', ar);
+      var list = rows(r);
+      x.fillStyle = 'rgba(201,160,58,.1)'; box2(90, 460, W - 180, 370, 26); x.fill(); x.stroke();
+      put(t(list[0][0]), W / 2, 540, '400 40px ' + body, '#D9C08A', ar);
+      put(list[0][1], W / 2, 762, '300 220px ' + digits, gold, false);
+      var cell = function (i, l, tp, w) {
+        x.strokeStyle = 'rgba(201,160,58,.3)'; box2(l, tp, w, 170, 22); x.stroke();
+        put(t(list[i][0]), l + w / 2, tp + 62, '400 32px ' + body, '#ABA394', ar);
+        put(list[i][1], l + w / 2, tp + 134, '300 64px ' + digits, '#F3EEE3', false);
+      };
+      var w2 = (W - 180 - 24) / 2, L = 90, R = 90 + w2 + 24;
+      cell(1, ar ? R : L, 860, w2); cell(2, ar ? L : R, 860, w2);
+      cell(3, ar ? R : L, 1054, w2); cell(4, ar ? L : R, 1054, w2);
+      cell(5, L, 1248, W - 180);
+      return new Promise(function (ok) { c.toBlob(function (b) { picture = b; pictureKey = k; ok(b); }, 'image/png'); });
+    });
+  }
+  /* drawn ahead of time: phones only open the share menu straight from the tap */
+  function prepare() {
+    clearTimeout(pictureTimer);
+    if (ready() && current() && key() !== pictureKey) pictureTimer = setTimeout(draw, 350);
+  }
+  function sendPicture() {
+    var go = function (b) {
+      var f = new File([b], 'ring-size.png', { type: 'image/png' });
+      if (canShareImage()) { navigator.share({ files: [f] }).catch(function (e) { if (e && e.name !== 'AbortError') save(b); }); } else save(b);
+    };
+    if (picture && pictureKey === key()) go(picture); else draw().then(go);
+  }
+  function save(b) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'ring-size.png';
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 4000);
   }
   function copy(s) {
     var old = function () {
@@ -173,8 +242,8 @@ window.AZSizer = function (api) {
     }
     if (act === 'tocard') el('rsStep1').scrollIntoView();
     if (act === 'use') { var r = current(); api.onSize({ us: r.us, eu: r.eu }); }
-    if (act === 'copy') copy(shareText());
-    if (act === 'share') navigator.share({ text: shareText(), url: location.origin + (api.only ? '/' : '/ring-size') }).catch(function () { /* closed by the visitor */ });
+    if (act === 'copy') copy(sizeText());
+    if (act === 'image') sendPicture();
   });
 
   /* the dial on the home page: a gold circle moving through real sizes */
@@ -200,7 +269,7 @@ window.AZSizer = function (api) {
   var drawn = '';
   function refresh() {
     var now = document.documentElement.lang;
-    if (now === drawn) return;
+    if (now === drawn) { paint(); return; }
     drawn = now; render();
   }
   return { wake: wake, refresh: refresh };

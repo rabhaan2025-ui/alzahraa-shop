@@ -322,8 +322,9 @@ button.link-quiet { border: 0; }
 .rs-note { margin: 16px 0 18px; font-size: 14px; line-height: 1.6; }
 .rs-warn { margin: 16px 0; color: var(--gold-hi); }
 .rs-wait { padding: 4px 0; }
-.rs-two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 10px; margin-top: 10px; }
-.rs-two .btn { padding: 12px; }
+.rs-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.rs-acts .btn { padding: 12px; text-align: center; }
+.rs-acts .btn:first-child, .rs-acts .btn:nth-child(2):last-child, .rs-acts .btn:nth-child(2):nth-last-child(3) { grid-column: 1 / -1; }
 
 /* only the ring size page is open: no shop links, cart or currency */
 .only-size .main-nav, .only-size .menu-btn, .only-size .cart-btn, .only-size .top .cur-pick, .only-size .skip, .only-size .foot-row [data-i18n="footer"] { display: none !important; }
