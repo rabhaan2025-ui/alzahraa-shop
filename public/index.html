@@ -4,12 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#070707">
-<title>Alzahraa</title>
+<title>Alzahraa | الزهراء</title>
 <meta name="description" content="Alzahraa silver jewelry, Karbala. Order online and we confirm by phone.">
+<link rel="canonical" href="https://alzahraasilvers.com/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="الزهراء للفضيات | Alzahraa Silver, Karbala">
+<meta property="og:description" content="خواتم وفضيات من كربلاء. اعرف مقاس خاتمك من هاتفك واطلب أونلاين.">
+<meta property="og:image" content="https://alzahraasilvers.com/logo-lg.webp">
+<meta property="og:url" content="https://alzahraasilvers.com/">
 <link rel="icon" href="/logo.webp" type="image/webp">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Hanken+Grotesk:wght@300;400;500;600&family=Noto+Sans+Arabic:wght@300;400;500;600&display=swap">
+<link rel="preload" href="/f-corm-300-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/shop.css">
 </head>
 <body>
@@ -44,6 +48,7 @@
   </a>
   <nav class="main-nav" id="mainNav" aria-label="Main">
     <a href="#shop" data-i18n="navCollection">Collection</a>
+    <a href="#size" data-i18n="navSize">Ring size</a>
     <a href="#about" data-i18n="navAbout">About us</a>
     <a href="#contact" data-i18n="navContact">Contact us</a>
     <div class="nav-extra">
@@ -69,15 +74,14 @@
     <p class="hero-sub rise" data-i18n="heroSub">Order online and we'll call you to confirm and arrange delivery.</p>
     <div class="hero-cta rise">
       <a class="btn" href="#shop" data-i18n="heroCta">Browse the collection</a>
-      <a class="link-quiet" href="#how" data-i18n="howLink">How ordering works</a>
+      <button class="link-quiet" type="button" data-open-size data-i18n="sizeLink">Find your ring size</button>
     </div>
   </div>
 
   <div class="stage" id="stage" aria-hidden="true">
     <div class="stage-inner" id="stageInner">
       <span class="halo"></span>
-      <span class="orbit o1"></span>
-      <span class="orbit o2"></span>
+      <svg class="geo" viewBox="-200 -200 400 400"><g class="g1"><circle r="194"/><circle r="188"/><path d="M0.0 -188.0L188.0 -0.0L0.0 188.0L-188.0 0.0Z"/><path d="M132.9 -132.9L132.9 132.9L-132.9 132.9L-132.9 -132.9Z"/></g><g class="g2"><path d="M53.6 -129.3L129.3 53.6L-53.6 129.3L-129.3 -53.6Z"/><path d="M129.3 -53.6L53.6 129.3L-129.3 53.6L-53.6 -129.3Z"/><circle r="99"/></g></svg>
       <span class="dust d1"></span><span class="dust d2"></span><span class="dust d3"></span>
       <span class="dust d4"></span><span class="dust d5"></span><span class="dust d6"></span>
       <span class="floor"></span>
@@ -108,6 +112,24 @@
   </div>
   <div class="grid" id="grid" aria-live="polite"></div>
   <p class="empty" id="empty" hidden data-i18n="empty">Nothing in this category yet.</p>
+</section>
+
+<section id="size" class="size-band" aria-labelledby="sizeTitle">
+  <div class="dial rv" id="dial" aria-hidden="true">
+    <svg viewBox="-160 -160 320 320">
+      <circle class="d-edge" r="152"/>
+      <g class="d-ticks" id="dialTicks"></g>
+      <circle class="d-guide" r="67"/><circle class="d-guide" r="89"/><circle class="d-guide" r="112"/>
+      <circle class="d-ring" id="dialRing" r="97"/>
+      <text class="d-us" y="8" id="dialUs">7</text>
+      <text class="d-mm" y="36" id="dialMm">17.3 mm</text>
+    </svg>
+  </div>
+  <div class="size-copy rv">
+    <h2 id="sizeTitle" data-i18n="sizeTitle">Find your ring size at home</h2>
+    <p class="about-text" data-i18n="sizeText"></p>
+    <button class="btn" type="button" data-open-size data-i18n="sizeCta">Measure my size</button>
+  </div>
 </section>
 
 <section id="about" class="about" aria-labelledby="aboutTitle">
@@ -169,11 +191,19 @@
       <div id="pdSizeWrap" hidden>
         <p class="field-label" data-i18n="size">Size</p>
         <div class="sizes" id="pdSizes" role="radiogroup"></div>
+        <p class="size-hint" id="pdHint" hidden></p>
+        <button class="linkish pd-find" id="pdFind" type="button" data-i18n="pdFind">Not sure of your size? Measure it</button>
       </div>
       <p class="stock" id="pdStock" role="status"></p>
       <button class="btn block" id="pdAdd" type="button" data-i18n="addToCart">Add to cart</button>
     </div>
   </div>
+</dialog>
+
+<dialog id="rs" class="rs" aria-labelledby="rsTitle">
+  <div class="rs-head"><h2 id="rsTitle" tabindex="-1" autofocus data-i18n="rsTitle">Ring size</h2>
+    <button class="x" id="rsClose" type="button" data-i18n-label="close" aria-label="Close">&times;</button></div>
+  <div class="rs-body" id="rsView"></div>
 </dialog>
 
 <dialog id="cart" class="drawer" aria-labelledby="cartTitle">
@@ -190,6 +220,7 @@
   <span class="mbar-total" id="mbarTotal"></span>
 </button>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="/sizer.js" defer></script>
 <script src="/shop.js" defer></script>
 </body>
 </html>

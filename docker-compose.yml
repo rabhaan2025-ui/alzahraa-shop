@@ -20,6 +20,12 @@ services:
       - "traefik.http.routers.alzahraa-shop.entrypoints=websecure"
       - "traefik.http.routers.alzahraa-shop.tls=true"
       - "traefik.http.routers.alzahraa-shop.tls.certresolver=le"
+      - "traefik.http.routers.alzahraa-shop.service=alzahraa-shop"
+      - "traefik.http.routers.alzahraa-domain.rule=Host(`alzahraasilvers.com`) || Host(`www.alzahraasilvers.com`)"
+      - "traefik.http.routers.alzahraa-domain.entrypoints=websecure"
+      - "traefik.http.routers.alzahraa-domain.tls=true"
+      - "traefik.http.routers.alzahraa-domain.tls.certresolver=le"
+      - "traefik.http.routers.alzahraa-domain.service=alzahraa-shop"
       - "traefik.http.services.alzahraa-shop.loadbalancer.server.port=3000"
     read_only: true
     tmpfs:

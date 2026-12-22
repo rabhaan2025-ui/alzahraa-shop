@@ -204,7 +204,7 @@ async function readJson(req) {
   catch (_) { throw bad('bad_json', 'Invalid JSON'); }
 }
 
-const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
+const CSP = "default-src 'self'; img-src 'self' data:; style-src 'self'; font-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'";
 function json(res, status, obj, headers) {
   const body = JSON.stringify(obj);
   res.writeHead(status, Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Content-Length': Buffer.byteLength(body) }, headers || {}));
@@ -219,7 +219,7 @@ const clean = (v, max) => String(v == null ? '' : v).replace(/[\u0000-\u001f\u00
 /* ---------- static assets (loaded once at boot) ---------- */
 const MIME = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
-  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'
+  '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2'
 };
 const assets = new Map();
 const buildHash = crypto.createHash('sha256');
@@ -235,7 +235,7 @@ for (const f of fs.readdirSync(PUBLIC_DIR).sort()) {
   assets.set('/' + f, { buf, type: MIME[path.extname(f)] || 'application/octet-stream', etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"' });
 }
 const BUILD = buildHash.digest('hex').slice(0, 10);
-if (assets.has('/index.html')) assets.set('/', assets.get('/index.html'));
+if (assets.has('/index.html')) { assets.set('/', assets.get('/index.html')); assets.set('/ring-size', assets.get('/index.html')); }
 if (assets.has('/admin.html')) assets.set('/admin', assets.get('/admin.html'));
 
 /* ---------- products ---------- */
@@ -452,11 +452,14 @@ async function handle(req, res) {
   const p = url.pathname;
   const m = req.method;
 
+  // one address for visitors: www goes to the bare domain
+  if (req.headers.host === 'www.alzahraasilvers.com') { res.writeHead(301, { Location: 'https://alzahraasilvers.com' + url.pathname + url.search }); return res.end(); }
+
   if (m === 'GET' || m === 'HEAD') {
     if (assets.has(p)) {
       const a = assets.get(p);
       if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, { ETag: a.etag }); return res.end(); }
-      res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.buf.length, ETag: a.etag, 'Cache-Control': 'no-cache' });
+      res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.buf.length, ETag: a.etag, 'Cache-Control': p.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache' });
       return res.end(m === 'HEAD' ? undefined : a.buf);
     }
     const up = /^\/uploads\/([a-f0-9]{24}\.(jpg|png|webp))(?![\s\S])/.exec(p);
