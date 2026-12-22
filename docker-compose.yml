@@ -1,9 +1,22 @@
 services:
   shop:
-    build:
-      context: https://github.com/rabhaan2025-ui/alzahraa-shop.git#main
+    image: node:22-alpine
+    command:
+      - sh
+      - -ec
+      - |
+        A=/data/app/$$RELEASE
+        if [ ! -f $$A/ready ]; then
+          rm -rf $$A; mkdir -p $$A
+          wget -qO /tmp/a.tgz https://codeload.github.com/rabhaan2025-ui/alzahraa-shop/tar.gz/$$RELEASE
+          tar -xzof /tmp/a.tgz -C $$A --strip-components=1
+          rm /tmp/a.tgz; touch $$A/ready
+        fi
+        cd $$A
+        exec node --disable-warning=ExperimentalWarning server.js
     restart: unless-stopped
     environment:
+      - RELEASE=1cebe4691da3ff64d3f9951c3e26f716d2816982
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
       - DATA_DIR=/data
       - NOINDEX=1
@@ -46,7 +59,7 @@ services:
       interval: 30s
       timeout: 5s
       retries: 3
-      start_period: 15s
+      start_period: 40s
 networks:
   root_default:
     external: true
