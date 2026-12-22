@@ -1,12 +1,11 @@
-/* Ring size finder. Opened from the page, from a product, or directly at /ring-size.
+/* Ring size finder: its own page at /ring-size (/ring-size?p=ID when it was opened from a product).
    Sizes: US from inner diameter, EU = inner circumference in mm, UK and JP from their standard steps. */
 window.AZSizer = function (api) {
   'use strict';
   var CARD_W = 53.98, CARD_H = 85.6;
-  var dlg = document.getElementById('rs');
   var box = document.getElementById('rsView');
   var t = api.t, esc = api.esc;
-  var st = { mode: 'ring', ppm: guess(), cal: false, dia: 17.3, circ: '', onUse: null };
+  var st = { mode: 'ring', ppm: guess(), cal: false, dia: 17.3, circ: '' };
   try {
     var saved = JSON.parse(localStorage.getItem('az_ppm') || 'null');
     // a different zoom or screen makes an old calibration wrong, so it only counts at the same pixel ratio
@@ -38,21 +37,22 @@ window.AZSizer = function (api) {
       '<button type="button" data-nudge="1" aria-label="' + esc(t('rsLarger')) + '">+</button></div>';
   }
   function render() {
+    document.body.classList.toggle('rs-cal', st.mode === 'ring' && !st.cal);
     var h = '<div class="rs-tabs" role="tablist">' + ['ring', 'strip'].map(function (m) {
       return '<button type="button" role="tab" data-mode="' + m + '" aria-selected="' + (st.mode === m) + '">' + esc(t(m === 'ring' ? 'rsTabRing' : 'rsTabStrip')) + '</button>';
     }).join('') + '</div>';
     if (st.mode === 'ring' && !st.cal) {
-      h += '<p class="rs-step">' + esc(t('rsStep', { n: 1 })) + '</p><h3>' + esc(t('rsCalT')) + '</h3><p class="rs-help">' + esc(t('rsCal')) + '</p>' +
+      h += '<div class="rs-text"><p class="rs-step">' + esc(t('rsStep', { n: 1 })) + '</p><h2>' + esc(t('rsCalT')) + '</h2><p class="rs-help">' + esc(t('rsCal')) + '</p></div>' +
         '<div class="rs-stage"><div class="rs-card" id="rsCard"><i></i><span>' + esc(t('rsCard')) + '</span></div></div>' +
         '<div class="rs-dock">' + slider('rsPpm', 3, 12, 0.01, st.ppm, t('rsCalT')) +
         '<button type="button" class="btn block" data-act="caldone">' + esc(t('rsCalDone')) + '</button></div>';
     } else if (st.mode === 'ring') {
-      h += '<p class="rs-step">' + esc(t('rsStep', { n: 2 })) + '</p><h3>' + esc(t('rsRingT')) + '</h3><p class="rs-help">' + esc(t('rsRing')) + '</p>' +
+      h += '<div class="rs-text"><p class="rs-step">' + esc(t('rsStep', { n: 2 })) + '</p><h2>' + esc(t('rsRingT')) + '</h2><p class="rs-help">' + esc(t('rsRing')) + '</p></div>' +
         '<div class="rs-stage" id="rsRingStage"></div>' +
         '<div class="rs-dock">' + slider('rsDia', 12.5, 24, 0.05, st.dia, t('rsDia')) + '<div id="rsOut"></div>' +
         '<button type="button" class="linkish" data-act="recal">' + esc(t('rsRecal')) + '</button></div>';
     } else {
-      h += '<h3>' + esc(t('rsStripT')) + '</h3><p class="rs-help">' + esc(t('rsStrip')) + '</p>' +
+      h += '<div class="rs-text"><h2>' + esc(t('rsStripT')) + '</h2><p class="rs-help">' + esc(t('rsStrip')) + '</p></div>' +
         '<div class="rs-stage"><svg class="rs-fig" viewBox="0 0 300 150" aria-hidden="true"><path d="M30 16H214a27 27 0 0 1 0 54H30"/><path class="nail" d="M206 28h16a15 15 0 0 1 0 30h-16a6 6 0 0 1-6-6V34a6 6 0 0 1 6-6Z"/>' +
         '<path class="band" d="M78 14q-9 29 0 58h14q-9-29 0-58Z"/><path class="band" d="M30 98h162v14H30ZM192 92v26"/><path class="nail" d="M24 118h256v24H24Z"/><path class="nail" d="M30 118v12M38 118v7M46 118v7M54 118v7M62 118v7M70 118v12M78 118v7M86 118v7M94 118v7M102 118v7M110 118v12M118 118v7M126 118v7M134 118v7M142 118v7M150 118v12M158 118v7M166 118v7M174 118v7M182 118v7M190 118v12M198 118v7M206 118v7M214 118v7M222 118v7M230 118v12M238 118v7M246 118v7M254 118v7M262 118v7M270 118v12"/></svg></div>' +
         '<div class="rs-dock"><label class="rs-mm"><span>' + esc(t('rsCirc')) + '</span><span class="rs-in" dir="ltr"><input id="rsCirc" type="text" inputmode="decimal" maxlength="6" placeholder="54" value="' + esc(st.circ) + '"><em>mm</em></span></label><div id="rsOut"></div></div>';
@@ -87,7 +87,7 @@ window.AZSizer = function (api) {
     var cell = function (k, v) { return '<div><dt>' + k + '</dt><dd>' + v + '</dd></div>'; };
     return '<div class="rs-res"><p class="rs-us"><span>' + esc(t('rsYour')) + '</span><strong dir="ltr">' + (r.us == null ? '\u2014' : r.us) + '</strong><em>US</em></p>' +
       '<dl dir="ltr">' + cell('EU', r.eu) + cell('UK', r.uk) + cell('JP', r.jp) + cell('\u2300 mm', r.dia.toFixed(1)) + '</dl></div>' +
-      (r.us == null ? '' : '<button type="button" class="btn block" data-act="use">' + esc(t(st.onUse ? 'rsUse' : 'rsBrowse')) + '</button>') +
+      (r.us == null ? '' : '<button type="button" class="btn block" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>') +
       '<p class="rs-note">' + esc(t('rsNote')) + '</p>';
   }
   function saveCal() {
@@ -113,17 +113,15 @@ window.AZSizer = function (api) {
       return;
     }
     var m = e.target.closest('[data-mode]');
-    if (m) { st.mode = m.getAttribute('data-mode'); render(); box.scrollTop = 0; return; }
+    if (m) { st.mode = m.getAttribute('data-mode'); render(); top(); return; }
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'caldone') { saveCal(); render(); box.scrollTop = 0; }
-    if (act === 'recal') { st.cal = false; render(); box.scrollTop = 0; }
-    if (act === 'use') { var r = current(), cb = st.onUse; dlg.close(); setTimeout(function () { api.onSize({ us: r.us, eu: r.eu }, !!cb); if (cb) cb(); }, 0); }
+    if (act === 'caldone') { saveCal(); render(); top(); }
+    if (act === 'recal') { st.cal = false; render(); top(); }
+    if (act === 'use') { var r = current(); api.onSize({ us: r.us, eu: r.eu }); }
   });
-  document.getElementById('rsClose').addEventListener('click', function () { dlg.close(); });
-  dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
-  dlg.addEventListener('close', function () { if (location.pathname !== '/') history.replaceState(null, '', '/'); });
+  function top() { window.scrollTo({ top: 0, behavior: 'instant' }); }
 
   /* the dial on the home page: a gold circle moving through real sizes */
   var dial = document.getElementById('dial'), ring = document.getElementById('dialRing');
@@ -145,9 +143,5 @@ window.AZSizer = function (api) {
     new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; dial.classList.toggle('paused', !seen); wake(); }).observe(dial);
   }
 
-  return {
-    open: function (onUse) { st.onUse = onUse || null; render(); dlg.showModal(); },
-    wake: wake,
-    refresh: function () { if (dlg.open) render(); }
-  };
+  return { wake: wake, render: render };
 };

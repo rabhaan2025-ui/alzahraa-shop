@@ -47,10 +47,10 @@
     <span class="brand" id="brand">Alzahraa</span>
   </a>
   <nav class="main-nav" id="mainNav" aria-label="Main">
-    <a href="#shop" data-i18n="navCollection">Collection</a>
-    <a href="#size" data-i18n="navSize">Ring size</a>
-    <a href="#about" data-i18n="navAbout">About us</a>
-    <a href="#contact" data-i18n="navContact">Contact us</a>
+    <a href="/#shop" data-i18n="navCollection">Collection</a>
+    <a href="/ring-size" data-i18n="navSize">Ring size</a>
+    <a href="/#about" data-i18n="navAbout">About us</a>
+    <a href="/#contact" data-i18n="navContact">Contact us</a>
     <div class="nav-extra">
       <label class="cur-pick"><span data-i18n="currency">Currency</span><select id="curSel2"></select></label>
       <button class="lang" id="langBtn2" type="button">عربي</button>
@@ -67,6 +67,14 @@
 </header>
 
 <main>
+<section class="size-page" id="sizePage" aria-labelledby="rsTitle">
+  <div class="size-page-head">
+    <h1 id="rsTitle" data-i18n="rsTitle">Ring size</h1>
+    <p data-i18n="rsIntro"></p>
+  </div>
+  <div class="rs-body" id="rsView"></div>
+</section>
+
 <section class="hero" aria-labelledby="heroTitle">
   <div class="hero-copy">
     <p class="eyebrow rise"><span class="rule" aria-hidden="true"></span><span data-i18n="eyebrow">Zahra Gallery · Karbala</span></p>
@@ -74,7 +82,7 @@
     <p class="hero-sub rise" data-i18n="heroSub">Order online and we'll call you to confirm and arrange delivery.</p>
     <div class="hero-cta rise">
       <a class="btn" href="#shop" data-i18n="heroCta">Browse the collection</a>
-      <button class="link-quiet" type="button" data-open-size data-i18n="sizeLink">Find your ring size</button>
+      <a class="link-quiet" href="/ring-size" data-i18n="sizeLink">Find your ring size</a>
     </div>
   </div>
 
@@ -129,7 +137,7 @@
   <div class="size-copy rv">
     <h2 id="sizeTitle" data-i18n="sizeTitle">Find your ring size at home</h2>
     <p class="about-text" data-i18n="sizeText"></p>
-    <button class="btn" type="button" data-open-size data-i18n="sizeCta">Measure my size</button>
+    <a class="btn" href="/ring-size" data-i18n="sizeCta">Measure my size</a>
   </div>
 </section>
 
@@ -193,18 +201,12 @@
         <p class="field-label" data-i18n="size">Size</p>
         <div class="sizes" id="pdSizes" role="radiogroup"></div>
         <p class="size-hint" id="pdHint" hidden></p>
-        <button class="linkish pd-find" id="pdFind" type="button" data-i18n="pdFind">Not sure of your size? Measure it</button>
+        <a class="linkish pd-find" id="pdFind" href="/ring-size" data-i18n="pdFind">Not sure of your size? Measure it</a>
       </div>
       <p class="stock" id="pdStock" role="status"></p>
       <button class="btn block" id="pdAdd" type="button" data-i18n="addToCart">Add to cart</button>
     </div>
   </div>
-</dialog>
-
-<dialog id="rs" class="rs" aria-labelledby="rsTitle">
-  <div class="rs-head"><h2 id="rsTitle" tabindex="-1" autofocus data-i18n="rsTitle">Ring size</h2>
-    <button class="x" id="rsClose" type="button" data-i18n-label="close" aria-label="Close">&times;</button></div>
-  <div class="rs-body" id="rsView"></div>
 </dialog>
 
 <dialog id="cart" class="drawer" aria-labelledby="cartTitle">

@@ -235,7 +235,17 @@ for (const f of fs.readdirSync(PUBLIC_DIR).sort()) {
   assets.set('/' + f, { buf, type: MIME[path.extname(f)] || 'application/octet-stream', etag: '"' + crypto.createHash('sha1').update(buf).digest('hex').slice(0, 16) + '"' });
 }
 const BUILD = buildHash.digest('hex').slice(0, 10);
-if (assets.has('/index.html')) { assets.set('/', assets.get('/index.html')); assets.set('/ring-size', assets.get('/index.html')); }
+if (assets.has('/index.html')) {
+  assets.set('/', assets.get('/index.html'));
+  // the ring size page is the same document with its own title and only that section shown
+  const html = assets.get('/index.html').buf.toString('utf8')
+    .replace('<body>', '<body class="page-size">')
+    .replace('<title>Alzahraa | الزهراء</title>', '<title>مقاس الخاتم | الزهراء</title>')
+    .replace('rel="canonical" href="https://www.alzahraasilvers.com/"', 'rel="canonical" href="https://www.alzahraasilvers.com/ring-size"')
+    .replace('property="og:url" content="https://www.alzahraasilvers.com/"', 'property="og:url" content="https://www.alzahraasilvers.com/ring-size"');
+  const page = { buf: Buffer.from(html), type: MIME['.html'], etag: '"rs-' + short(Buffer.from(html)) + '"' };
+  assets.set('/ring-size', page); assets.set('/ring-size/', page);
+}
 if (assets.has('/admin.html')) assets.set('/admin', assets.get('/admin.html'));
 
 /* ---------- products ---------- */

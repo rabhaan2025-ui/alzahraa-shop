@@ -7,7 +7,7 @@
       sizeText: 'Place a ring you already wear on your phone screen, or wrap a strip of paper around your finger. You get your size in US, European, British and Japanese numbers.',
       sizeCta: 'Measure my size', pdFind: 'Not sure of your size? Measure it',
       hintExact: 'Chosen from your measurement: US {s}.', hintUp: 'You measured US {s}. We chose the next size up.', hintNone: 'You measured US {s}. This ring does not come in that size.',
-      rsTitle: 'Ring size', rsTabRing: 'I have a ring that fits', rsTabStrip: 'Paper strip', rsStep: 'Step {n} of 2',
+      rsTitle: 'Ring size', rsIntro: 'Measure with a ring you already wear, or with a strip of paper.', rsTabRing: 'Use a ring', rsTabStrip: 'Paper strip', rsStep: 'Step {n} of 2',
       rsCalT: 'Match a bank card', rsCal: 'Hold any bank card upright on the screen. Move the slider until the two long gold lines sit exactly on the edges of the card.',
       rsCard: 'Bank card', rsCalDone: 'The card matches',
       rsRingT: 'Place your ring here', rsRing: 'Lay the ring on the screen. Move the slider until the gold circle just touches the inside edge of the ring.',
@@ -61,7 +61,7 @@
       sizeText: 'ضع خاتماً تلبسه على شاشة هاتفك، أو لفّ شريطاً من الورق حول إصبعك، ويظهر لك مقاسك بالأرقام الأمريكية والأوروبية والبريطانية واليابانية.',
       sizeCta: 'قِس مقاسي', pdFind: 'لا تعرف مقاسك؟ قِسه الآن',
       hintExact: 'اخترناه حسب قياسك: {s} أمريكي.', hintUp: 'قياسك {s} أمريكي، فاخترنا المقاس الأكبر التالي.', hintNone: 'قياسك {s} أمريكي، وهذا الخاتم غير متوفر بهذا المقاس.',
-      rsTitle: 'مقاس الخاتم', rsTabRing: 'عندي خاتم يناسبني', rsTabStrip: 'شريط ورق', rsStep: 'الخطوة {n} من 2',
+      rsTitle: 'مقاس الخاتم', rsIntro: 'قِس بخاتم تلبسه، أو بشريط من الورق.', rsTabRing: 'عندي خاتم يناسبني', rsTabStrip: 'شريط ورق', rsStep: 'الخطوة {n} من 2',
       rsCalT: 'طابق البطاقة البنكية', rsCal: 'ضع أي بطاقة بنكية على الشاشة بشكل طولي، وحرّك الشريط حتى ينطبق الخطان الذهبيان الطويلان على حافتي البطاقة تماماً.',
       rsCard: 'بطاقة بنكية', rsCalDone: 'البطاقة مطابقة',
       rsRingT: 'ضع خاتمك هنا', rsRing: 'ضع الخاتم على الشاشة، وحرّك الشريط حتى تلامس الدائرة الذهبية الحافة الداخلية للخاتم.',
@@ -346,6 +346,7 @@
     hint.hidden = !hit || (hit.size !== '' && hit.size !== pdSize);
     if (hit) hint.textContent = t(hit.key, { s: mySize.us });
     gid('pdFind').hidden = p.category !== 'rings';
+    gid('pdFind').href = '/ring-size?p=' + p.id;
     var st = gid('pdStock');
     st.className = 'stock';
     st.textContent = p.stock <= 0 ? t('soldOut') : (p.stock <= 3 ? t('lowStock', { n: p.stock }) : '');
@@ -549,7 +550,7 @@
     updateMbar();
     if (gid('cart').open) renderCart();
     if (gid('pd').open) renderProduct();
-    sizer.refresh();
+    if (onSizePage) { sizer.render(); document.title = t('rsTitle') + ' | ' + name; }
   }
   function renderContact(s, ig) {
     var cards = [];
@@ -637,22 +638,31 @@
   aboutImg.addEventListener('error', aboutFail);
   if (aboutImg.complete && aboutImg.naturalWidth === 0 && aboutImg.getAttribute('src')) aboutFail();
 
-  /* ----- ring size finder ----- */
+  /* ----- ring size page ----- */
+  var onSizePage = document.body.classList.contains('page-size');
+  var params = new URLSearchParams(location.search);
+  var fromId = Number(params.get('p')) || 0;
   var sizer = window.AZSizer({
-    t: t, esc: esc, reduced: reduced,
-    onSize: function (s, fromProduct) {
-      mySize = s;
+    t: t, esc: esc, reduced: reduced, fromProduct: onSizePage && fromId > 0,
+    onSize: function (s) {
       try { localStorage.setItem('az_size', JSON.stringify(s)); } catch (e) { /* storage blocked */ }
-      toast(t('rsSaved', { s: s.us }));
-      if (fromProduct) return;
-      if (shop.products.some(function (p) { return p.category === 'rings'; })) { activeCat = 'rings'; renderTabs(); renderGrid(); }
-      gid('shop').scrollIntoView();
+      location.href = fromId ? '/?p=' + fromId : '/?cat=rings';
     }
   });
-  Array.prototype.forEach.call(document.querySelectorAll('[data-open-size]'), function (b) { b.addEventListener('click', function () { sizer.open(); }); });
-  gid('pdFind').addEventListener('click', function () {
-    sizer.open(function () { var hit = matchSize(byId(openProductId)); pdSize = hit ? hit.size : ''; renderProduct(); });
-  });
+  /* what the address asks for: a product, a category, or a section of the page */
+  function followAddress() {
+    if (onSizePage) return;
+    var cat = params.get('cat');
+    if (cat && shop.products.some(function (p) { return p.category === cat; })) {
+      activeCat = cat; renderTabs(); renderGrid(); gid('shop').scrollIntoView({ behavior: 'instant' });
+      if (mySize) toast(t('rsSaved', { s: mySize.us }));
+    } else if (fromId && byId(fromId)) {
+      gid('shop').scrollIntoView({ behavior: 'instant' }); openProduct(fromId);
+    } else if (/^#[a-z]+$/.test(location.hash) && gid(location.hash.slice(1))) {
+      gid(location.hash.slice(1)).scrollIntoView({ behavior: 'instant' });
+    }
+    if (location.search) history.replaceState(null, '', '/');
+  }
 
   /* ----- events ----- */
   function toggleLang() {
@@ -716,10 +726,10 @@
   })();
   gid('cartClose').addEventListener('click', function () { gid('cart').close(); });
   function syncLock() {
-    document.body.classList.toggle('lock', gid('pd').open || gid('cart').open || gid('rs').open);
+    document.body.classList.toggle('lock', gid('pd').open || gid('cart').open);
     sizer.wake();
   }
-  ['pd', 'cart', 'rs'].forEach(function (id) {
+  ['pd', 'cart'].forEach(function (id) {
     var d = gid(id);
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
     d.addEventListener('close', syncLock);
@@ -764,7 +774,6 @@
 
   saveCart();
   applyLang();
-  loadShop();
-  if (location.pathname === '/ring-size') sizer.open();
+  loadShop().then(function () { if (loaded) followAddress(); });
   paint();
 })();
