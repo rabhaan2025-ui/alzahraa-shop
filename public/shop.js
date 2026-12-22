@@ -550,7 +550,7 @@
     updateMbar();
     if (gid('cart').open) renderCart();
     if (gid('pd').open) renderProduct();
-    if (onSizePage) { sizer.render(); document.title = t('rsTitle') + ' | ' + name; }
+    if (onSizePage) { sizer.refresh(); document.title = t('rsTitle') + ' | ' + name; }
   }
   function renderContact(s, ig) {
     var cards = [];
