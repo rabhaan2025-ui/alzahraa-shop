@@ -8,8 +8,8 @@ window.AZSizer = function (api) {
   var st = { mode: 'ring', ppm: guess(), cal: false, dia: 17.3, circ: '' };
   try {
     var saved = JSON.parse(localStorage.getItem('az_ppm') || 'null');
-    // a different zoom or screen makes an old calibration wrong, so it only counts at the same pixel ratio
-    if (saved && saved.ppm >= 3 && saved.ppm <= 12 && saved.dpr === window.devicePixelRatio) { st.ppm = saved.ppm; st.cal = true; }
+    // every visit starts at the card; a saved match only presets the slider, and only on the same screen and zoom
+    if (saved && saved.ppm >= 3 && saved.ppm <= 12 && saved.dpr === window.devicePixelRatio) st.ppm = saved.ppm;
   } catch (e) { /* storage blocked */ }
 
   function guess() { return window.matchMedia('(pointer: coarse)').matches ? 6.1 : 3.78; }
