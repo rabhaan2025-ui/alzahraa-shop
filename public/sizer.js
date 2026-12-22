@@ -125,6 +125,31 @@ window.AZSizer = function (api) {
         : '<p class="rs-warn">' + esc(t('rsNeedCard')) + '</p><button type="button" class="btn block" data-act="tocard">' + esc(t('rsToCard')) + '</button>');
   }
 
+  /* a slow glide to a step; it stops at once if the visitor scrolls */
+  var gliding = 0;
+  function stopGlide() { cancelAnimationFrame(gliding); gliding = 0; }
+  ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function (n) { window.addEventListener(n, stopGlide, { passive: true }); });
+  function glide(node, wait) {
+    stopGlide();
+    var from = window.scrollY, to = null, t0 = 0, TIME = 1500;
+    var go = function (y) { window.scrollTo({ top: y, behavior: 'instant' }); };
+    var target = function () {
+      var y = node.getBoundingClientRect().top + window.scrollY - document.getElementById('top').offsetHeight - 10;
+      return Math.max(0, Math.min(y, document.documentElement.scrollHeight - window.innerHeight));
+    };
+    if (api.reduced) { go(target()); return; }
+    gliding = requestAnimationFrame(function step(now) {
+      if (!t0) t0 = now + wait;
+      if (now >= t0) {
+        if (to === null) { from = window.scrollY; to = target(); }
+        var k = Math.min(1, (now - t0) / TIME);
+        go(from + (to - from) * (k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2));
+        if (k === 1) { gliding = 0; return; }
+      }
+      gliding = requestAnimationFrame(step);
+    });
+  }
+
   function actions(r) {
     var list = [], wa = api.whatsapp();
     if (r.us != null && !api.only) list.push('<button type="button" class="BTN" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>');
@@ -236,13 +261,13 @@ window.AZSizer = function (api) {
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'ok') { keep(); paint(); el('rsStep2').scrollIntoView(); }
+    if (act === 'ok') { keep(); paint(); glide(el('rsStep2'), 350); }
     if (act === 'reset') {
       st.ppm = START; st.cal = false; el('rsPpm').value = START;
       try { localStorage.removeItem('az_ppm'); } catch (err) { /* storage blocked */ }
       paint();
     }
-    if (act === 'tocard') el('rsStep1').scrollIntoView();
+    if (act === 'tocard') glide(el('rsStep1'), 0);
     if (act === 'use') { var r = current(); api.onSize({ us: r.us, eu: r.eu }); }
     if (act === 'copy') copy(sizeText());
     if (act === 'image') sendPicture();
