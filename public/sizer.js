@@ -58,22 +58,28 @@ window.AZSizer = function (api) {
         '<div class="rs-dock"><label class="rs-mm"><span>' + esc(t('rsCirc')) + '</span><span class="rs-in" dir="ltr"><input id="rsCirc" type="text" inputmode="decimal" maxlength="6" placeholder="54" value="' + esc(st.circ) + '"><em>mm</em></span></label><div id="rsOut"></div></div>';
     }
     box.className = 'rs-body' + (st.mode === 'ring' && !st.cal ? ' cal' : '');
-    box.innerHTML = h;
+    box.innerHTML = h; shown = null;
     paint();
   }
+  /* one repaint per frame, and only of what changed, so dragging stays smooth on slow phones */
+  var shown = null, queued = 0;
+  function schedule() { if (!queued) queued = requestAnimationFrame(function () { queued = 0; paint(); }); }
   function paint() {
     var card = document.getElementById('rsCard');
     if (card) { card.style.width = CARD_W * st.ppm + 'px'; card.style.height = CARD_H * st.ppm + 'px'; card.style.borderRadius = 3.18 * st.ppm + 'px'; }
     var stage = document.getElementById('rsRingStage');
-    if (stage) stage.innerHTML = rings();
-    var out = document.getElementById('rsOut');
-    if (out) out.innerHTML = result();
+    if (stage) {
+      if (!stage.firstChild) stage.innerHTML = rings();
+      stage.querySelector('.f').setAttribute('r', st.dia * st.ppm / 2);
+      stage.querySelector('text').textContent = st.dia.toFixed(1);
+    }
+    var out = document.getElementById('rsOut'); var html = out ? result() : '';
+    if (out && html !== shown) { out.innerHTML = html; shown = html; }
   }
   function rings() {
     var S = 26 * st.ppm, c = S / 2, h = '<svg class="rs-rings" width="' + S + '" height="' + S + '" viewBox="0 0 ' + S + ' ' + S + '" aria-hidden="true">';
     for (var D = 12; D <= 24; D += 2) h += '<circle class="g" cx="' + c + '" cy="' + c + '" r="' + D * st.ppm / 2 + '"/>';
-    return h + '<circle class="f" cx="' + c + '" cy="' + c + '" r="' + st.dia * st.ppm / 2 + '"/>' +
-      '<text x="' + c + '" y="' + c + '">' + st.dia.toFixed(1) + '</text></svg>';
+    return h + '<circle class="f" cx="' + c + '" cy="' + c + '"/><text x="' + c + '" y="' + c + '"></text></svg>';
   }
   function result() {
     var r = current();
@@ -96,7 +102,7 @@ window.AZSizer = function (api) {
       st.circ = e.target.value.replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; })
         .replace(/[\u06F0-\u06F9]/g, function (d) { return d.charCodeAt(0) - 0x6F0; }).replace(/[,\u066B]/g, '.');
     }
-    paint();
+    schedule();
   });
   box.addEventListener('click', function (e) {
     var n = e.target.closest('[data-nudge]');
@@ -107,13 +113,13 @@ window.AZSizer = function (api) {
       return;
     }
     var m = e.target.closest('[data-mode]');
-    if (m) { st.mode = m.getAttribute('data-mode'); render(); return; }
+    if (m) { st.mode = m.getAttribute('data-mode'); render(); box.scrollTop = 0; return; }
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'caldone') { saveCal(); render(); dlg.scrollTop = 0; }
-    if (act === 'recal') { st.cal = false; render(); dlg.scrollTop = 0; }
-    if (act === 'use') { var r = current(), cb = st.onUse; dlg.close(); api.onSize({ us: r.us, eu: r.eu }, !!cb); if (cb) cb(); }
+    if (act === 'caldone') { saveCal(); render(); box.scrollTop = 0; }
+    if (act === 'recal') { st.cal = false; render(); box.scrollTop = 0; }
+    if (act === 'use') { var r = current(), cb = st.onUse; dlg.close(); setTimeout(function () { api.onSize({ us: r.us, eu: r.eu }, !!cb); if (cb) cb(); }, 0); }
   });
   document.getElementById('rsClose').addEventListener('click', function () { dlg.close(); });
   dlg.addEventListener('click', function (e) { if (e.target === dlg) dlg.close(); });
@@ -122,25 +128,26 @@ window.AZSizer = function (api) {
   /* the dial on the home page: a gold circle moving through real sizes */
   var dial = document.getElementById('dial'), ring = document.getElementById('dialRing');
   var out = document.getElementById('dialUs'), mm = document.getElementById('dialMm');
-  var k = 5.6, seen = false, raf = 0;
+  var seen = false, raf = 0;
   function setDial(d) {
-    ring.setAttribute('r', (d * k).toFixed(2));
-    out.textContent = sizesFor(d).us; mm.textContent = d.toFixed(1) + ' mm';
+    var us = String(sizesFor(d).us), m = d.toFixed(1) + ' mm';
+    ring.style.transform = 'scale(' + (d * 5.6 / 100).toFixed(4) + ')';
+    if (out.textContent !== us) out.textContent = us;
+    if (mm.textContent !== m) mm.textContent = m;
   }
   var ticks = '';
   for (var i = 0; i < 72; i++) ticks += '<line x1="0" y1="' + (i % 6 ? -141 : -136) + '" x2="0" y2="-147" transform="rotate(' + i * 5 + ')"/>';
   document.getElementById('dialTicks').innerHTML = ticks;
   setDial(17.3);
-  function loop(now) { raf = 0; if (!seen) return; setDial(17.8 + 2.4 * Math.sin(now / 2600)); raf = requestAnimationFrame(loop); }
+  function loop(now) { raf = 0; if (!seen || document.body.classList.contains('lock')) return; setDial(17.8 + 2.4 * Math.sin(now / 2600)); raf = requestAnimationFrame(loop); }
+  function wake() { if (seen && !api.reduced && !raf) raf = requestAnimationFrame(loop); }
   if (!api.reduced && 'IntersectionObserver' in window) {
-    new IntersectionObserver(function (es) {
-      seen = es[es.length - 1].isIntersecting; dial.classList.toggle('paused', !seen);
-      if (seen && !raf) raf = requestAnimationFrame(loop);
-    }).observe(dial);
+    new IntersectionObserver(function (es) { seen = es[es.length - 1].isIntersecting; dial.classList.toggle('paused', !seen); wake(); }).observe(dial);
   }
 
   return {
     open: function (onUse) { st.onUse = onUse || null; render(); dlg.showModal(); },
+    wake: wake,
     refresh: function () { if (dlg.open) render(); }
   };
 };

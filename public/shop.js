@@ -619,7 +619,7 @@
   function paint() {
     ticking = false;
     gid('top').classList.toggle('scrolled', window.scrollY > 24);
-    if (reduced || !heroVisible) return;
+    if (reduced || !heroVisible || !finePointer) return;
     var lift = Math.min(sy, 900) * 0.12;
     stageInner.style.transform = 'translate3d(0,' + lift.toFixed(1) + 'px,0) rotateX(' + (-py * 6).toFixed(2) + 'deg) rotateY(' + (px * 8).toFixed(2) + 'deg)';
   }
@@ -715,15 +715,16 @@
     });
   })();
   gid('cartClose').addEventListener('click', function () { gid('cart').close(); });
+  function syncLock() {
+    document.body.classList.toggle('lock', gid('pd').open || gid('cart').open || gid('rs').open);
+    sizer.wake();
+  }
   ['pd', 'cart', 'rs'].forEach(function (id) {
     var d = gid(id);
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
-    d.addEventListener('close', function () { document.body.classList.remove('lock'); });
-    d.addEventListener('cancel', function () { document.body.classList.remove('lock'); });
+    d.addEventListener('close', syncLock);
   });
-  new MutationObserver(function () {
-    document.body.classList.toggle('lock', gid('pd').open || gid('cart').open || gid('rs').open);
-  }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+  new MutationObserver(syncLock).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
 
   gid('cartView').addEventListener('click', function (e) {
     var b = e.target.closest('[data-act]');

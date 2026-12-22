@@ -137,10 +137,10 @@ button.link-quiet { border: 0; }
 .stage { position: relative; width: min(100%, 540px); margin-inline-start: auto; aspect-ratio: 400 / 440; perspective: 900px; }
 .stage-inner { position: absolute; inset: 0; transition: transform 600ms var(--ease-out); }
 .halo { position: absolute; inset: 0 0 5%; border-radius: 50%; background: radial-gradient(closest-side, rgba(233, 196, 106, .2), rgba(201, 160, 58, .05) 60%, rgba(201, 160, 58, 0)); }
-.geo { position: absolute; left: -4%; top: 4%; width: 108%; aspect-ratio: 1; overflow: visible; fill: none; stroke: var(--gold); stroke-width: .9; opacity: .5; }
-.geo g { transform-origin: 0 0; }
-.geo .g1 { animation: spin 120s linear infinite; }
-.geo .g2 { stroke: var(--gold-hi); animation: spin 90s linear infinite reverse; }
+/* each rotating layer is its own element so the phone's graphics chip turns it without redrawing it */
+.geo { position: absolute; left: -4%; top: 4%; width: 108%; aspect-ratio: 1; fill: none; stroke: var(--gold); stroke-width: .9; opacity: .5; will-change: transform; }
+.geo.g1 { animation: spin 120s linear infinite; }
+.geo.g2 { stroke: var(--gold-hi); animation: spin 90s linear infinite reverse; }
 @keyframes spin { to { transform: rotate(360deg); } }
 .dust { position: absolute; width: 3px; height: 3px; border-radius: 50%; background: #F3D27A; opacity: .2; animation: drift 12s ease-in-out infinite; will-change: transform, opacity; }
 .dust.d1 { left: 17%; top: 27%; }
@@ -175,7 +175,7 @@ button.link-quiet { border: 0; }
 .scroll-cue span { position: absolute; left: 50%; top: 8px; width: 2px; height: 7px; margin-left: -1px; border-radius: 1px; background: var(--gold-text); animation: cue 2.2s var(--ease-out) infinite; }
 @keyframes cue { 0% { opacity: 0; transform: translateY(-3px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(14px); } }
 /* looping animations stop while their section is off screen */
-.paused, .paused * { animation-play-state: paused !important; }
+.paused, .paused *, body.lock main * { animation-play-state: paused !important; }
 
 /* ---------- marquee ---------- */
 .marquee { overflow: hidden; border-block: 1px solid var(--faint); padding: 18px 0; background: linear-gradient(90deg, rgba(201, 160, 58, 0), rgba(201, 160, 58, .05), rgba(201, 160, 58, 0)); }
@@ -243,11 +243,12 @@ button.link-quiet { border: 0; }
 
 /* ---------- ring size: band on the home page ---------- */
 .size-band { display: grid; grid-template-columns: 1fr 1fr; gap: clamp(32px, 6vw, 96px); align-items: center; max-width: 1240px; margin: 0 auto; padding: clamp(56px, 8vw, 112px) var(--gutter); border-top: 1px solid var(--faint); }
-.dial { width: min(100%, 440px); margin: 0 auto; }
-.dial svg { width: 100%; height: auto; overflow: visible; }
+.dial { position: relative; width: min(100%, 440px); aspect-ratio: 1; margin: 0 auto; }
+.dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.d-ringbox { will-change: transform; }
 .dial circle { fill: none; }
 .d-edge { stroke: var(--faint-2); }
-.d-ticks { stroke: var(--gold); stroke-width: 1; animation: spin 90s linear infinite; }
+.d-ticks { stroke: var(--gold); stroke-width: 1; will-change: transform; animation: spin 90s linear infinite; }
 .d-guide { stroke: var(--faint-2); stroke-width: .8; stroke-dasharray: 2 5; }
 .d-ring { stroke: url(#gold); stroke-width: 5; }
 .d-us { font: 300 76px/1 var(--display); fill: var(--text); text-anchor: middle; font-variant-numeric: lining-nums; }
@@ -286,7 +287,7 @@ button.link-quiet { border: 0; }
 .rs-ctl { display: grid; grid-template-columns: 48px 1fr 48px; gap: 12px; align-items: center; margin-bottom: 14px; }
 .rs-ctl button { width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--night-3); box-shadow: inset 0 0 0 1px var(--faint-2); font-size: 22px; line-height: 1; }
 .rs-ctl button:hover { box-shadow: inset 0 0 0 1px var(--gold); }
-.rs-ctl input { width: 100%; height: 48px; margin: 0; accent-color: var(--gold-hi); touch-action: none; }
+.rs-ctl input { width: 100%; height: 48px; margin: 0; accent-color: var(--gold-hi); touch-action: pan-y; }
 .rs-res { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px 0; border-block: 1px solid var(--faint); }
 .rs-us { margin: 0; display: flex; align-items: baseline; gap: 10px; color: var(--mute); }
 .rs-us strong { font: 400 46px/1 var(--display); color: var(--gold-hi); font-variant-numeric: lining-nums; }
@@ -512,6 +513,9 @@ dialog[open]::backdrop { animation: fadein 320ms ease; }
   .hero { padding: 4px var(--gutter) 48px; gap: 0; }
   .stage { width: min(92vw, 400px); margin: -8px auto -6px; }
   .geo { width: 88%; left: 6%; top: 3%; opacity: .4; }
+  .hero-sheen, .dust, .sp.s2, .sp.s3 { display: none; }
+  .geo.g1, .geo.g2, .floor { animation: none; will-change: auto; }
+  .geo.g2 { transform: rotate(8deg); }
   .eyebrow { font-size: 11px; letter-spacing: .26em; margin-bottom: 14px; }
   .eyebrow .rule { width: 24px; }
   .hero-title { font-size: clamp(38px, 11vw, 48px); margin-bottom: 16px; }
@@ -544,8 +548,11 @@ dialog[open]::backdrop { animation: fadein 320ms ease; }
   .size-copy h2 { font-size: clamp(30px, 8.5vw, 38px); }
   .rs { width: 100vw; height: 100dvh; max-height: 100dvh; margin: 0; border-radius: 0; }
   .rs[open] { display: flex; flex-direction: column; }
-  .rs-body.cal { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-  .cal .rs-stage { flex: 1 1 0; min-height: 150px; padding-bottom: 0; overflow: hidden; align-items: flex-start; -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); }
+  /* the title stays put, everything under it scrolls; the card slider stays in reach at the bottom */
+  .rs { overflow: hidden; }
+  .rs-head { flex: none; }
+  .rs-body { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
+  .cal .rs-dock { position: sticky; bottom: 0; background: var(--night-2); box-shadow: 0 -1px 0 var(--faint); }
   .rs-head { padding: max(12px, env(safe-area-inset-top)) var(--gutter) 4px; }
   .rs-head h2 { font-size: 26px; line-height: 48px; }
   .rs-body { padding: 6px var(--gutter) 0; }
@@ -633,7 +640,7 @@ dialog[open]::backdrop { animation: fadein 320ms ease; }
   *, *::before, *::after { animation-duration: 1ms !important; animation-delay: 0ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; transition-delay: 0ms !important; }
   .rv, .tile.enter, .rise { opacity: 1; transform: none; }
   .hero-title .w > span { transform: none; }
-  .marquee-track, .geo g, .floor, .d-ticks { animation: none; }
+  .marquee-track, .geo, .floor, .d-ticks { animation: none; }
   .sp, .dust, .hero-sheen { display: none; }
   .hero-ring { animation: none; opacity: 1; }
 }
