@@ -452,8 +452,8 @@ async function handle(req, res) {
   const p = url.pathname;
   const m = req.method;
 
-  // one address for visitors: www goes to the bare domain
-  if (req.headers.host === 'www.alzahraasilvers.com') { res.writeHead(301, { Location: 'https://alzahraasilvers.com' + url.pathname + url.search }); return res.end(); }
+  // one address for visitors: the bare domain goes to www
+  if (req.headers.host === 'alzahraasilvers.com') { res.writeHead(302, { Location: 'https://www.alzahraasilvers.com' + url.pathname + url.search }); return res.end(); }
 
   if (m === 'GET' || m === 'HEAD') {
     if (assets.has(p)) {
