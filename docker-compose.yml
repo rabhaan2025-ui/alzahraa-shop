@@ -20,6 +20,7 @@ services:
       - ADMIN_PASSWORD=${ADMIN_PASSWORD}
       - DATA_DIR=/data
       - NOINDEX=1
+      - SIZE_ONLY_HOSTS=www.alzahraasilvers.com
       - TRUST_PROXY=1
       - COOKIE_SECURE=1
     volumes:

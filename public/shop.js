@@ -655,7 +655,7 @@
   var params = new URLSearchParams(location.search);
   var fromId = Number(params.get('p')) || 0;
   var sizer = window.AZSizer({
-    t: t, esc: esc, toast: toast, reduced: reduced, fromProduct: onSizePage && fromId > 0,
+    t: t, esc: esc, toast: toast, reduced: reduced, only: document.body.classList.contains('only-size'), fromProduct: onSizePage && fromId > 0,
     onSize: function (s) {
       try { localStorage.setItem('az_size', JSON.stringify(s)); } catch (e) { /* storage blocked */ }
       location.href = fromId ? '/?p=' + fromId : '/?cat=rings';

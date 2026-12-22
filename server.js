@@ -12,6 +12,8 @@ const PUBLIC_DIR = process.env.PUBLIC_DIR || path.join(__dirname, 'public');
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const COOKIE_SECURE = process.env.COOKIE_SECURE === '1';
 const NOINDEX = process.env.NOINDEX !== '0';
+// hosts that show only the ring size page (the shop stays available on every other host)
+const SIZE_ONLY_HOSTS = (process.env.SIZE_ONLY_HOSTS || '').split(',').map((h) => h.trim().toLowerCase()).filter(Boolean);
 const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 const DEFAULT_CATEGORIES = [
   ['rings', 'Rings', 'خواتم'], ['necklaces', 'Necklaces', 'قلائد'], ['bracelets', 'Bracelets', 'أساور'],
@@ -245,6 +247,8 @@ if (assets.has('/index.html')) {
     .replace('property="og:url" content="https://www.alzahraasilvers.com/"', 'property="og:url" content="https://www.alzahraasilvers.com/ring-size"');
   const page = { buf: Buffer.from(html), type: MIME['.html'], etag: '"rs-' + short(Buffer.from(html)) + '"' };
   assets.set('/ring-size', page); assets.set('/ring-size/', page);
+  const only = Buffer.from(html.replace('<body class="page-size">', '<body class="page-size only-size">').replaceAll('https://www.alzahraasilvers.com/ring-size', 'https://www.alzahraasilvers.com/'));
+  assets.set('size-only', { buf: only, type: MIME['.html'], etag: '"so-' + short(only) + '"' });
 }
 if (assets.has('/admin.html')) assets.set('/admin', assets.get('/admin.html'));
 
@@ -465,9 +469,14 @@ async function handle(req, res) {
   // one address for visitors: the bare domain goes to www
   if (req.headers.host === 'alzahraasilvers.com') { res.writeHead(302, { Location: 'https://www.alzahraasilvers.com' + url.pathname + url.search }); return res.end(); }
 
+  const sizeOnly = SIZE_ONLY_HOSTS.includes(String(req.headers.host || '').toLowerCase());
   if (m === 'GET' || m === 'HEAD') {
+    // every page address leads to the ring size page; files, the admin and the API keep working
+    if (sizeOnly && p !== '/' && p !== '/admin' && !p.startsWith('/api/') && !p.startsWith('/uploads/') && (!assets.has(p) || p.startsWith('/ring-size') || p === '/index.html')) {
+      res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' }); return res.end();
+    }
     if (assets.has(p)) {
-      const a = assets.get(p);
+      const a = sizeOnly && p === '/' ? assets.get('size-only') : assets.get(p);
       if (req.headers['if-none-match'] === a.etag) { res.writeHead(304, { ETag: a.etag }); return res.end(); }
       res.writeHead(200, { 'Content-Type': a.type, 'Content-Length': a.buf.length, ETag: a.etag, 'Cache-Control': p.endsWith('.woff2') ? 'public, max-age=31536000, immutable' : 'no-cache' });
       return res.end(m === 'HEAD' ? undefined : a.buf);
@@ -497,10 +506,11 @@ async function handle(req, res) {
 
   if (m === 'GET' && p === '/api/shop') {
     const rows = db.prepare('SELECT * FROM products WHERE active = 1 ORDER BY id DESC').all();
-    return json(res, 200, { settings: publicSettings(), categories: listCategories(), countries: listCountries(), products: rows.map(toPublic) });
+    return json(res, 200, { settings: publicSettings(), categories: listCategories(), countries: listCountries(), products: sizeOnly ? [] : rows.map(toPublic) });
   }
 
   if (m === 'POST' && p === '/api/orders') {
+    if (sizeOnly) throw new HttpError(403, 'closed', 'The shop is not open yet');
     if (limited('order:' + clientIp(req), 12, 3600e3)) throw new HttpError(429, 'rate_limited', 'Too many orders');
     const order = cleanOrder(await readJson(req));
     const r = createOrder(order);

@@ -118,8 +118,8 @@ window.AZSizer = function (api) {
       cell(t('rsD'), r.dia) + cell(t('rsC'), r.circ) + '</dl>' +
       (ok
         ? '<p class="rs-help rs-note">' + esc(t('rsNote')) + '</p>' +
-          (r.us == null ? '' : '<button type="button" class="btn block" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>') +
-          '<div class="rs-two"><button type="button" class="btn ghost" data-act="copy">' + esc(t('rsCopy')) + '</button>' +
+          (r.us == null || api.only ? '' : '<button type="button" class="btn block" data-act="use">' + esc(t(api.fromProduct ? 'rsUse' : 'rsBrowse')) + '</button>') +
+          '<div class="rs-two"><button type="button" class="btn' + (api.only ? '' : ' ghost') + '" data-act="copy">' + esc(t('rsCopy')) + '</button>' +
           (navigator.share ? '<button type="button" class="btn ghost" data-act="share">' + esc(t('rsShare')) + '</button>' : '') + '</div>'
         : '<p class="rs-warn">' + esc(t('rsNeedCard')) + '</p><button type="button" class="btn block" data-act="tocard">' + esc(t('rsToCard')) + '</button>');
   }
@@ -130,7 +130,7 @@ window.AZSizer = function (api) {
   }
   function shareText() {
     var r = current();
-    return t('rsMine') + ': US ' + r.us + ' \u00B7 EU ' + r.eu + ' \u00B7 UK ' + r.uk + ' \u00B7 JP ' + r.jp + ' \u00B7 \u2300 ' + r.dia + ' mm';
+    return t('rsMine') + ': US ' + (r.us == null ? '\u2014' : r.us) + ' \u00B7 EU ' + r.eu + ' \u00B7 UK ' + r.uk + ' \u00B7 JP ' + r.jp + ' \u00B7 \u2300 ' + r.dia + ' mm';
   }
   function copy(s) {
     var old = function () {
@@ -174,7 +174,7 @@ window.AZSizer = function (api) {
     if (act === 'tocard') el('rsStep1').scrollIntoView();
     if (act === 'use') { var r = current(); api.onSize({ us: r.us, eu: r.eu }); }
     if (act === 'copy') copy(shareText());
-    if (act === 'share') navigator.share({ text: shareText(), url: location.origin + '/ring-size' }).catch(function () { /* closed by the visitor */ });
+    if (act === 'share') navigator.share({ text: shareText(), url: location.origin + (api.only ? '/' : '/ring-size') }).catch(function () { /* closed by the visitor */ });
   });
 
   /* the dial on the home page: a gold circle moving through real sizes */
