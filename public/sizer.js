@@ -11,8 +11,9 @@ window.AZSizer = function (api) {
   var st = { mode: 'ring', ppm: START, cal: false, dia: 17.3, circ: '' };
   try {
     var saved = JSON.parse(localStorage.getItem('az_ppm') || 'null');
+    // only presets the slider: the card is confirmed with the button on every visit
     // a different zoom or screen makes an old match wrong, so it only counts at the same pixel ratio
-    if (saved && saved.ppm >= MIN && saved.ppm <= MAX && saved.dpr === window.devicePixelRatio) { st.ppm = saved.ppm; st.cal = true; }
+    if (saved && saved.ppm >= MIN && saved.ppm <= MAX && saved.dpr === window.devicePixelRatio) st.ppm = saved.ppm;
   } catch (e) { /* storage blocked */ }
 
   function el(id) { return document.getElementById(id); }
@@ -51,7 +52,7 @@ window.AZSizer = function (api) {
       step(1, t('rsCalT'), t('rsCal'),
         '<div class="rs-stage" id="rsCardStage"><div class="rs-card" id="rsCard"><i></i><span>' + esc(t('rsCard')) + '<small dir="ltr">85.6 mm</small></span></div></div>' +
         slider('rsPpm', MIN, MAX, 0.01, st.ppm, t('rsCalT')) +
-        '<div class="rs-row"><button type="button" class="rs-ok" id="rsOk" data-act="ok"></button><button type="button" class="linkish" data-act="reset">' + esc(t('rsReset')) + '</button></div>') +
+        '<button type="button" class="btn block rs-ok" id="rsOk" data-act="ok"></button><button type="button" class="linkish rs-reset" data-act="reset">' + esc(t('rsReset')) + '</button>') +
       step(2, t('rsMeasureT'), t('rsMeasure'),
         '<div class="rs-tabs" role="tablist">' + ['ring', 'strip'].map(function (m) {
           return '<button type="button" role="tab" data-mode="' + m + '">' + esc(t(m === 'ring' ? 'rsTabRing' : 'rsTabStrip')) + '</button>';
@@ -85,7 +86,7 @@ window.AZSizer = function (api) {
     // room for the usual card size is kept free, so the slider does not move away from the finger
     el('rsCardStage').style.height = CARD_H * Math.max(st.ppm, START + (touch ? 0.3 : 1.3)) + 24 + 'px';
     el('rsOk').textContent = (st.cal ? '\u2713 ' : '') + t(st.cal ? 'rsMatched' : 'rsCalDone');
-    el('rsOk').classList.toggle('on', st.cal);
+    el('rsOk').classList.toggle('ghost', st.cal);
     var stage = el('rsRingStage');
     if (stage) {
       if (!stage.firstChild || ringPpm !== st.ppm) { stage.innerHTML = rings(); ringPpm = st.ppm; }
@@ -115,6 +116,7 @@ window.AZSizer = function (api) {
     if (!r) return '<p class="rs-help rs-wait">' + esc(t(parseFloat(st.circ) > 9 ? 'rsRange' : 'rsWait')) + '</p>';
     var cell = function (k, v, cls) { return '<div class="' + (cls || '') + '"><dt>' + esc(k) + '</dt><dd dir="ltr">' + v + '</dd></div>'; };
     var ok = ready();
+    if (!ok) r = { us: '\u2014', eu: '\u2014', uk: '\u2014', jp: '\u2014', dia: '\u2014', circ: '\u2014' };
     return '<dl class="rs-res' + (ok ? '' : ' dim') + '">' + cell(t('rsUS'), r.us == null ? '\u2014' : r.us, 'main') + cell(t('rsEU'), r.eu) + cell(t('rsUK'), r.uk) + cell(t('rsJP'), r.jp) +
       cell(t('rsD'), r.dia) + cell(t('rsC'), r.circ) + '</dl>' +
       (ok
@@ -213,7 +215,7 @@ window.AZSizer = function (api) {
   }
 
   box.addEventListener('input', function (e) {
-    if (e.target.id === 'rsPpm') { st.ppm = parseFloat(e.target.value); keep(); }
+    if (e.target.id === 'rsPpm') { st.ppm = parseFloat(e.target.value); st.cal = false; }
     if (e.target.id === 'rsDia') st.dia = parseFloat(e.target.value);
     if (e.target.id === 'rsCirc') {
       st.circ = e.target.value.replace(/[\u0660-\u0669]/g, function (d) { return d.charCodeAt(0) - 0x660; })
@@ -234,7 +236,7 @@ window.AZSizer = function (api) {
     var a = e.target.closest('[data-act]');
     if (!a) return;
     var act = a.getAttribute('data-act');
-    if (act === 'ok') { keep(); paint(); }
+    if (act === 'ok') { keep(); paint(); el('rsStep2').scrollIntoView(); }
     if (act === 'reset') {
       st.ppm = START; st.cal = false; el('rsPpm').value = START;
       try { localStorage.removeItem('az_ppm'); } catch (err) { /* storage blocked */ }
